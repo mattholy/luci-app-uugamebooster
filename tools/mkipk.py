@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Modified by the mattholy fork to package SSR+ coexistence and license notices.
 """Build a luci-app-uugamebooster .ipk without the OpenWrt SDK.
 
 Apart from the LD_PRELOAD view filters - which the SDK could not build anyway,
@@ -259,6 +260,13 @@ for dest, (rel, mode) in FILES.items():
     entries[dest] = (data, mode, False)
     total += len(data)
 
+for source in ("LICENSE", "NOTICE", "licenses/Zig-MIT.txt", "licenses/musl-COPYRIGHT.txt"):
+    with open(os.path.join(ROOT, source), "rb") as license_file:
+        blob = license_file.read()
+    dest = "./usr/share/licenses/%s/%s" % (PKG, os.path.basename(source))
+    entries[dest] = (blob, 0o644, False)
+    total += len(blob)
+
 # Translation catalogues, compiled from po/<lang>/. LuCI's load_catalog() globs
 # every *.<lang>.lmo in the i18n directory, so the file only has to be named for
 # the language; the basename is ours to choose. The directory names follow LuCI's
@@ -321,11 +329,11 @@ control = (
     "Category: LuCI\n"
     "Architecture: %s\n"
     "Installed-Size: %d\n"
-    "Maintainer: Fork of lmq8267/luci-app-uugamebooster\n"
+    "Maintainer: %s\n"
     "Description: LuCI support for NetEase UU Game Booster.\n"
     " English UI, PC and phone boosting, and cooperative OpenClash coexistence.\n"
     "%s"
-) % (PKG, VER, ", ".join(read_depends()), ARCH, total,
+) % (PKG, VER, ", ".join(read_depends()), ARCH, total, read_makefile("PKG_MAINTAINER"),
      " Bundles a user-mode qemu so the OEM build runs on x86_64.\n"
      if BUNDLE_QEMU else
      " No emulator bundled; the OEM build runs natively where the CPU matches.\n")

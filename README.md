@@ -1,13 +1,14 @@
+<!-- Modified by the mattholy fork for SSR+ coexistence and date-based releases. -->
 <div align="center">
 
 # luci-app-uugamebooster
 
 > OpenWrt LuCI - NetEase UU Game Booster, with PC and phone boosting and coexistence with OpenClash, nikki, UA3F and HomeProxy
 
-[![GitHub Release](https://img.shields.io/github/v/release/xiaodoudou/luci-app-uugamebooster?style=flat-square&color=e94560)](https://github.com/xiaodoudou/luci-app-uugamebooster/releases/latest)
-[![Build](https://img.shields.io/github/actions/workflow/status/xiaodoudou/luci-app-uugamebooster/build.yml?branch=master&style=flat-square&label=build)](https://github.com/xiaodoudou/luci-app-uugamebooster/actions/workflows/build.yml)
+[![GitHub Release](https://img.shields.io/github/v/release/mattholy/luci-app-uugamebooster?style=flat-square&color=e94560)](https://github.com/mattholy/luci-app-uugamebooster/releases/latest)
+[![Build](https://img.shields.io/github/actions/workflow/status/mattholy/luci-app-uugamebooster/build.yml?branch=master&style=flat-square&label=build)](https://github.com/mattholy/luci-app-uugamebooster/actions/workflows/build.yml)
 [![Stars](https://img.shields.io/github/stars/xiaodoudou/luci-app-uugamebooster?style=flat-square&color=yellow)](https://github.com/xiaodoudou/luci-app-uugamebooster/stargazers)
-[![License](https://img.shields.io/badge/License-Apache--2.0-blue?style=flat-square)](https://www.apache.org/licenses/LICENSE-2.0)
+[![License](https://img.shields.io/badge/License-Apache--2.0-blue?style=flat-square)](LICENSE)
 [![OpenWrt](https://img.shields.io/badge/OpenWrt-22.03%2B-brightgreen?style=flat-square)](#requirements)
 [![Arch](https://img.shields.io/badge/Arch-x86__64%20%7C%20aarch64%20%7C%20arm%20%7C%20mipsel%20%7C%20mipseb-blueviolet?style=flat-square)](docs/builds.md)
 [![UI](https://img.shields.io/badge/UI-English%20%7C%20%E4%B8%AD%E6%96%87-orange?style=flat-square)](#language)
@@ -54,6 +55,8 @@ opkg install libbpf && opkg install --force-reinstall ip-full
 
 ## Install
 
+Download the portable `_all.ipk` (including for x86_64 routers) or the `.apk` from [Releases](https://github.com/mattholy/luci-app-uugamebooster/releases/latest). These packages fetch the emulator as needed when running an OEM build on x86_64.
+
 `tools/` builds two flavours:
 
 ```bash
@@ -65,7 +68,7 @@ python3 tools/mkipk.py --arch all     # ~580 KB, installs anywhere
 | Flavour | What's in it | Who it's for |
 |---|---|---|
 | `x86_64` | everything, emulator and aarch64 sysroot included | x86_64 routers. Nothing left to download for the vendor build. |
-| `all` | no emulator | everything else. The vendor build runs natively when the CPU matches. |
+| `all` | emulator downloaded as needed | any supported router. The vendor build runs natively when the CPU matches. |
 
 Both carry all five view filters. The one that gets used has to match the *plugin's* architecture rather than the router's, and under emulation those two differ. `mkipk.py` fetches and checksums the emulator and the sysroot the first time you run it, then caches them in `payload/` (gitignored).
 
@@ -139,4 +142,4 @@ NetEase runs the UU service. It's aimed at users in mainland China and needs a N
 
 ## Credits
 
-Upstream is [lmq8267/luci-app-uugamebooster](https://github.com/lmq8267/luci-app-uugamebooster). Licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).
+Based on [xiaodoudou/luci-app-uugamebooster](https://github.com/xiaodoudou/luci-app-uugamebooster), originally published by [lmq8267](https://github.com/lmq8267/luci-app-uugamebooster). See the [Apache License 2.0](LICENSE), [attribution](NOTICE), and the notices for the [Zig runtime](licenses/Zig-MIT.txt) and [musl startup code](licenses/musl-COPYRIGHT.txt).

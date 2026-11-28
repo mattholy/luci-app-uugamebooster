@@ -1,6 +1,7 @@
 # Copyright (C) 2021 Openwrt.org
 #
 # This is free software, licensed under the Apache License, Version 2.0 .
+# Modified by the mattholy fork for its date-based releases.
 #
 
 include $(TOPDIR)/rules.mk
@@ -28,9 +29,10 @@ LUCI_PKGARCH:=all
 # tools/mkipk.py bundles it instead, which is why that flavour is x86_64 only.
 
 PKG_NAME:=luci-app-uugamebooster
-PKG_VERSION:=2.5
+PKG_VERSION:=2026.11.28
 PKG_RELEASE:=1
-PKG_MAINTAINER:=Fork of lmq8267/luci-app-uugamebooster
+PKG_LICENSE:=Apache-2.0
+PKG_MAINTAINER:=mattholy
 
 define Package/$(PKG_NAME)/postinst
 #!/bin/sh

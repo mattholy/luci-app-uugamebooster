@@ -1,3 +1,4 @@
+<!-- Modified by the mattholy fork to document the SSR+ adapter. -->
 # Coexistence, and the one engine behind it
 
 UU and every transparent proxy want the same packets. A proxy takes them all; UU needs the game ones. The resolution is always the same shape: keep a rule at the top of the proxy's chain that returns **boosted device AND a destination UU routes into its tunnel**, both read from UU's live state, and undo it all when UU stops.

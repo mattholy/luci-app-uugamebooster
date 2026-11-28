@@ -1,0 +1,8 @@
+luci-app-uugamebooster
+
+Original project: https://github.com/lmq8267/luci-app-uugamebooster
+Upstream fork: https://github.com/xiaodoudou/luci-app-uugamebooster
+This fork adds SSR+ nftables coexistence and publishes date-based releases.
+
+The OpenWrt package Makefile retains its original notice:
+Copyright (C) 2021 Openwrt.org

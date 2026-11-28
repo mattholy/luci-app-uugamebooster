@@ -1,4 +1,5 @@
 #!/bin/sh
+# Modified by the mattholy fork to report SSR+ coexistence.
 # uu-detect - report which UU booster instances are running.
 #
 # Prints two lines:

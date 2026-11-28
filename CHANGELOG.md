@@ -1,4 +1,11 @@
+<!-- Modified by the mattholy fork to record its releases. -->
 # Changelog
+
+## 2026.11.28
+
+- First date-based release of the mattholy fork, based on upstream 2.5.
+- Add SSR+ nftables coexistence for IPv4 TCP and UDP, with split routing as the default when SSR+ is installed.
+- Ship the project license and attribution with the portable IPK and APK.
 
 ## 2.5 (2026-11-13)
 - Each boosted device is exempted from the proxy only for the routes UU sets up for that device. With two devices boosted, each was also exempted for the other's game prefixes, and that traffic went out the WAN ([#15](https://github.com/xiaodoudou/luci-app-uugamebooster/issues/15), [#16](https://github.com/xiaodoudou/luci-app-uugamebooster/issues/16)).

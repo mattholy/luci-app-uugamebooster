@@ -1,9 +1,12 @@
+# Modified by the mattholy fork for SSR+ packaging and date-based releases.
 name: Build packages
 
 on:
   push:
     branches:
       - master
+    tags:
+      - 'v20[0-9][0-9].[0-9][0-9].[0-9][0-9]'
   workflow_dispatch:
     inputs:
       release:
@@ -21,16 +24,14 @@ env:
   ZIG_VERSION: "0.13.0"
 
 permissions:
-  contents: write
+  contents: read
 
 # Pinned rather than ubuntu-latest, which migrates to Ubuntu 26 from
 # 2026-10-19. This builds release artifacts for routers, so the toolchain moving
 # under us unannounced is worth more than being on the newest image. Bump it
 # deliberately, having checked the SDK still builds.
 jobs:
-  # The packages people actually install. An OpenWrt SDK cannot build these:
-  # the view filters target five architectures at once, and the emulator is a
-  # prebuilt binary, so both are assembled out of tree by tools/.
+  # Build the portable IPK with view filters for all five architectures.
   package:
     name: Package
     runs-on: ubuntu-24.04
@@ -73,13 +74,10 @@ jobs:
           sys.exit(1 if (missing or stale) else 0)
           EOF
 
-      - name: Build both flavours
-        # No output name given, so mkipk.py names each file from the version in
-        # the Makefile. Release assets then say which build they are.
+      - name: Build the portable IPK
         run: |
           mkdir -p dist
           cd dist
-          python3 ../tools/mkipk.py --arch x86_64
           python3 ../tools/mkipk.py --arch all
           ls -l
 
@@ -88,6 +86,7 @@ jobs:
         with:
           name: uugamebooster-packages
           path: dist/*.ipk
+          if-no-files-found: error
 
   # The APK flavour, for snapshot builds that use apk instead of opkg, plus a
   # check that the Makefile and the feed dependencies still work - they are only
@@ -165,8 +164,11 @@ jobs:
 
       - name: Copy the package into the SDK
         run: |
-          mkdir -p "tmp/${{ matrix.target.sdk_dir }}/package/${PACKAGE_NAME}"
-          cp -a "${PACKAGE_DIR}/." "tmp/${{ matrix.target.sdk_dir }}/package/${PACKAGE_NAME}/"
+          DEST="tmp/${{ matrix.target.sdk_dir }}/package/${PACKAGE_NAME}"
+          mkdir -p "$DEST"
+          cp -a "${PACKAGE_DIR}/." "$DEST/"
+          install -d "$DEST/root/usr/share/licenses/${PACKAGE_NAME}"
+          install -m 644 LICENSE NOTICE licenses/*.txt "$DEST/root/usr/share/licenses/${PACKAGE_NAME}/"
 
       - name: Install feeds
         run: |
@@ -194,6 +196,10 @@ jobs:
             || { echo "view filters missing from the SDK build"; exit 1; }
           find . -path '*/luci-app-uugamebooster/usr/libexec/uuplugin/uu-sync.d/ssrplus.sh' -print -quit | grep . \
             || { echo "SSR+ coexistence backend missing from the main package"; exit 1; }
+          for license in LICENSE NOTICE Zig-MIT.txt musl-COPYRIGHT.txt; do
+            find build_dir -path "*/${PACKAGE_NAME}/usr/share/licenses/${PACKAGE_NAME}/${license}" -print -quit | grep . \
+              || { echo "${license} missing from the SDK package"; exit 1; }
+          done
 
       - name: Collect the package
         run: |
@@ -203,8 +209,7 @@ jobs:
             -exec cp {} out/ \;
           ls -l out/
 
-      # Only the apk is kept. The ipk from here would collide with the one built
-      # by mkipk.py, which is the same package plus the bundled emulator.
+      # The portable IPK is published from the package job.
       - name: Upload the apk
         if: ${{ matrix.target.name == 'apk' }}
         uses: actions/upload-artifact@v7
@@ -214,10 +219,11 @@ jobs:
           if-no-files-found: error
 
   release:
-    # Only ever publishes when a human explicitly asks for it.
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.release }}
+    if: ${{ github.ref_type == 'tag' || (github.event_name == 'workflow_dispatch' && inputs.release) }}
     runs-on: ubuntu-24.04
     needs: [package, sdk]
+    permissions:
+      contents: write
     steps:
       - name: Check out source
         uses: actions/checkout@v7
@@ -226,6 +232,10 @@ jobs:
         id: version
         run: |
           VERSION="$(awk -F ':=' '/^PKG_VERSION:=/ { print $2; exit }' "./${PACKAGE_DIR}/Makefile")"
+          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "v${VERSION}" ]]; then
+            echo "Tag $GITHUB_REF_NAME does not match package version $VERSION" >&2
+            exit 1
+          fi
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
 
       - name: Download artifacts
@@ -238,26 +248,25 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: v${{ steps.version.outputs.version }}
+          target_commitish: ${{ github.sha }}
           token: ${{ secrets.GITHUB_TOKEN }}
+          fail_on_unmatched_files: true
           body: |
-            LuCI app for the NetEase UU Game Booster: PC and phone boosting,
-            OpenClash coexistence, a device list, and an English or Chinese UI
-            following LuCI's language setting.
+            基于上游 `v2.5` 的独立发行版，新增 SSR+ nftables 共存支持。默认分流模式仅放行走 UU 隧道的加速设备 IPv4 流量。安装包包含共存脚本，SSR+ 和网易 UU 加速器由各自渠道提供。
 
-            Two flavours:
-
-            | File | For |
+            | 安装包 | 适用系统 |
             |---|---|
-            | `..._x86_64.ipk` | x86_64 routers on opkg. Bundles the emulator, so the vendor build needs no extra download. |
-            | `..._all.ipk` | Any other target on opkg. The vendor build runs natively where the CPU matches; on x86_64 the emulator is downloaded on first use. |
-            | `....apk` | Snapshot builds, which use apk rather than opkg. |
+            | `…_all.ipk` | 使用 opkg 的 OpenWrt，包括 x86_64。 |
+            | `….apk` | 使用 apk 的 OpenWrt。 |
+
+            两种安装包均由插件在需要时下载网易 UU 客户端。x86_64 上需要运行 OEM 客户端时，插件也会按需下载模拟器。
 
             ```
             opkg install luci-app-uugamebooster_*.ipk
             apk add --allow-untrusted luci-app-uugamebooster*.apk
             ```
 
-            Every dependency is declared, so there is nothing to fetch by hand.
+            [SSR+ 设置说明](https://github.com/mattholy/luci-app-uugamebooster/blob/${{ github.sha }}/docs/ssrplus.md) · [许可证](https://github.com/mattholy/luci-app-uugamebooster/blob/${{ github.sha }}/LICENSE)
           files: |
-            luci-app-uugamebooster_*.ipk
+            luci-app-uugamebooster_*_all.ipk
             luci-app-uugamebooster*.apk

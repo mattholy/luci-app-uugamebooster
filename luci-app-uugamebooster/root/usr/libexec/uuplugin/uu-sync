@@ -1,4 +1,5 @@
 #!/bin/sh
+# Modified by the mattholy fork to support SSR+ rule synchronization.
 # uu-sync - the one engine behind every proxy-coexistence backend.
 #
 # Usage: uu-sync <backend> [cooperative|bypass]

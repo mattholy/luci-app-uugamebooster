@@ -1,3 +1,4 @@
+# Modified by the mattholy fork to set the default SSR+ mode.
 config uuplugin
 	option enabled '0'
 	option model 'OpenWrt'
